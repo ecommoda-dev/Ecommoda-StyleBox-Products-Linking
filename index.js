@@ -3,8 +3,15 @@
 // Worker: stylebox-products-linking-worker — EcomModa
 // Tool:   Ecommoda StyleBox Products Linking
 // Account: ecommoda-dev.workers.dev
-// skills: worker-builder v4.0.0 · html-builder v9.1.0 · woocommerce-sync-helper v2.1.0
-//         · ecommoda-constants v6.0.0 · shopify-graphql-helper v3.0.1 — 18-11-2026
+// skills: worker-builder v4.6.1 · html-builder v9.1.0 · woocommerce-sync-helper v2.1.0
+//         · ecommoda-constants v6.0.0 · shopify-graphql-helper v3.0.1 — 28-12-2026
+//
+// ⚠️ v2.21.0 (28-12-2026) — اللحاق بـ worker-builder v4.6.1 (بدون تغيير سلوك وظيفي):
+//   1) ثابت `SHOPIFY_API_VERSION` واحد لـ shopifyGQL و diag (كان '2026-10' مكتوب في الـ URL).
+//   2) diag: `shopify.appChecks` — سطرين جداد بالشكل [{ ok, label, detail }]:
+//      «تطبيق شوبيفاي (Custom App)» و«شوبيفاي API version» (المطلوب · الفعلي من
+//      هيدر X-Shopify-API-Version). مفتاح مضاف جوّه `shopify` — باقي الشكل زي ما هو.
+//   3) check-log-values.mjs كان أصلًا v3.2. مفيش أي تعديل على راوتات ووردبريس/ووكومرس.
 //
 // ⚠️ v2.20.0 (18-11-2026) — مواءمة مع المهارات الحالية (بدون تغيير سلوك وظيفي):
 //   1) Shopify API 2026-01 → 2026-10 بعد فحص كل وثيقة GraphQL في الملف على
@@ -329,7 +336,8 @@
 // **متغيّرش خالص**: GTIN حرفي أو SKU بيبدأ بالرقم، أبدًا مش بالعنوان.
 // ══════════════════════════════════════════════════════════════
 const TOOL_NAME      = 'stylebox_products_linking'; // ecommoda-constants §7 — renamed from shopify_woo_sync 25-08-2026
-const WORKER_VERSION = 'v2.20.0';
+const WORKER_VERSION = 'v2.21.0';
+const SHOPIFY_API_VERSION = '2026-10';   // ecommoda-constants §1 · مصدر واحد لـ shopifyGQL ولـ diag
 
 // ─── §CONSTANTS::find — إعدادات البحث في find_product (v2.8.0) ───
 // عدد الكلمات اللي بتتبعت من عنوان شوبيفاي لـ search= بتاع ووكومرس. العنوان
@@ -839,7 +847,7 @@ async function shopifyGQL(env, token, query, variables = {}, opName = 'shopify')
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     let resp, text;
     try {
-      resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/2026-10/graphql.json`, {
+      resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': token },
         body:    JSON.stringify({ query, variables }),
@@ -883,6 +891,36 @@ async function shopifyGQL(env, token, query, variables = {}, opName = 'shopify')
     return data;
   }
   throw lastErr || new Error(`${opName}: فشل غير معروف`);
+}
+
+// ─── §DIAG::shopifyApp — سطرين إلزاميين في `?action=diag` (Step 5A ⑨) ───
+// ① أنهي Custom App الـ Worker واخد منه صلاحياته ② الإصدار المطلوب ↔ اللي شوبيفاي نفّذت بيه فعلًا.
+// مستقلة بنداءها: مابتحتاجش تعديل في `shopifyGQL`، ومابترميش — الفشل سطر أحمر لوحده.
+async function diagShopifyApp(env, token, apiVersion) {
+  const A = 'تطبيق شوبيفاي (Custom App)', V = 'شوبيفاي API version';
+  try {
+    const resp = await fetch(`https://${env.SHOP_DOMAIN}/admin/api/${apiVersion}/graphql.json`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Shopify-Access-Token': token },
+      body: JSON.stringify({ query: '{ currentAppInstallation { app { title apiKey } } }' }),
+    });
+    const served = resp.headers.get('X-Shopify-API-Version');
+    const version = {
+      ok: served === apiVersion, label: V,
+      detail: served
+        ? `المطلوب ${apiVersion} · الفعلي ${served}` + (served === apiVersion ? '' : ' — الأداة شغّالة على إصدار غير المكتوب في الكود')
+        : `المطلوب ${apiVersion} · شوبيفاي ما رجّعتش الهيدر X-Shopify-API-Version`,
+    };
+    const data = await resp.json().catch(() => null);
+    const app = data?.data?.currentAppInstallation?.app;
+    const why = data?.errors?.map?.(e => e.message).join(' | ') || `HTTP ${resp.status}`;
+    return [
+      { ok: !!app?.title, label: A, detail: app?.title ? `${app.title} · Client ID ${app.apiKey}` : `تعذّر — ${why}` },
+      version,
+    ];
+  } catch (e) {
+    return [{ ok: false, label: A, detail: e.message }, { ok: false, label: V, detail: `المطلوب ${apiVersion} · ${e.message}` }];
+  }
 }
 
 // title بيتقرا للعرض والسجل بس — الأداة مابقتش بتكتب عنوان شوبيفاي (v2.15.0)
@@ -2515,7 +2553,7 @@ export default {
           length: env[k] ? String(env[k]).length : 0,
         }));
 
-        let shopifyScopes = null, shopifyError = null, shopifyReadAllOrders = null;
+        let shopifyScopes = null, shopifyError = null, shopifyReadAllOrders = null, shopifyAppChecks = null;
         try {
           const token = await getAccessToken(env);
           const scopeResp = await shopifyGQL(
@@ -2529,6 +2567,8 @@ export default {
           shopifyScopes = (scopeResp?.data?.currentAppInstallation?.accessScopes || []).map(s => s.handle);
           // ℹ️ read_all_orders: الأداة دي مابتقراش أوردرات أصلاً (منتجات فقط) — معلومة مش شرط (shopify-graphql-helper §3.2)
           shopifyReadAllOrders = shopifyScopes.includes('read_all_orders');
+          // Step 5A ⑨ — التطبيق والإصدار (نفس ثابت SHOPIFY_API_VERSION). مابترميش — الفشل سطر ok:false لوحده.
+          shopifyAppChecks = await diagShopifyApp(env, token, SHOPIFY_API_VERSION);
         } catch (e) { shopifyError = e.message; }
 
         // ⚠️ كل نداء ووكومرس بيعدّي من wcFetch() (قاعدة v2.10.0) — بما فيهم
@@ -2601,6 +2641,8 @@ export default {
           version: WORKER_VERSION,
           env: envReport,
           shopify: { scopes: shopifyScopes, error: shopifyError, readAllOrders: shopifyReadAllOrders,
+                     // v2.21.0 — [{ ok, label, detail }] × 2: «تطبيق شوبيفاي (Custom App)» · «شوبيفاي API version»
+                     appChecks: shopifyAppChecks, apiVersion: SHOPIFY_API_VERSION,
                      // ⑮ بندين منفصلين: الرصيد المتبقي · وآخر نداء كلّف قد إيه (للقياس بس)
                      throttleStatus: _lastThrottle, actualQueryCost: _lastQueryCost },
           woocommerce: { ok: wcOk, error: wcError },
