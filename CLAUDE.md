@@ -1761,7 +1761,7 @@ git checkout 3234fb1 -- index.js index.html
 | المهارة | الإصدار وقت آخر تعديل |
 |---|---|
 | ecommoda-worker-builder | v4.6.1 |
-| ecommoda-html-builder | v9.1.0 |
+| ecommoda-html-builder | v10.7.0 |
 | woocommerce-sync-helper | v2.1.0 |
 | ecommoda-constants | v6.0.0 |
 | shopify-graphql-helper | v3.0.1 |
@@ -1789,14 +1789,17 @@ git checkout 3234fb1 -- index.js index.html
   `writeLog` فالحارس مغطّي الاتنين تلقائيًا.
 - `WORKER_VERSION` اترفعت لـ`v2.18.1` (patch — مراقبة بس، صفر تغيير منطقي).
 
-آخر مطابقة: 28-12-2026 · `index.js` v2.21.0 (worker-builder v4.6.1 بس — راجع «مواءمة 28-12-2026») · `index.html` v2.26.0
+آخر مطابقة: 28-12-2026 · `index.html` v2.27.0 (html-builder v10.7.0 بس — صفر تغيير Worker · صفر `min`)
+محرّك الجدول: `EcoTable` v1.0.0 (28-12-2026 · `index.html` v2.27.0) — `logTable` وضع **client**: السجل كله من `get_logs_export` زي قبل (نداء واحد، نفس الباراميترات)، والفلترة والترتيب على المحمّل. ليه مش server: عمود «عدد مرات الظهور» محسوب من المحمّل، والبحث القديم كان بيشمل SKU والمنتج — والاتنين مالهمش باراميتر في `get_logs` (هناك `search` = `order_name`/`notes`). بانر القصّ (`truncated` من الـ Worker) بقى `logTable.banner`. التصدير من `logTable.rows()` (اتقارن بالقديم على Worker وهمي: نفس الصفوف). ⚠️ لو السجل كبر: المحرّك في client بيرسم كل المحمّل (لحد السقف) من غير صفحات — الحل server mode محتاج `get_logs` يقبل بحث SKU/المنتج + عدّ التكرار من الـ Worker.
+
+آخر مطابقة قبلها: 28-12-2026 · `index.js` v2.21.0 (worker-builder v4.6.1 بس — راجع «مواءمة 28-12-2026») · `index.html` v2.26.0
 
 آخر مطابقة قبلها: 18-11-2026 · `index.js` v2.20.0 · `index.html` v2.26.0 (مواءمة مع المهارات الحالية — راجع القسم الأول)
 
 آخر مطابقة قبلها: 22-09-2026 · `index.js` v2.18.1 · `index.html` v2.22.0
 
 🔴 معلّقة:
-- 🟡 **شاشة السجل لسه على الشكل القديم (قسم فلاتر فوق الجدول — `S47`) ومن غير تحكم في عرض الأعمدة (`S51`)** — معيار الجداول الجديد (فلاتر في رأس العمود + قايمة `position:fixed` + مقبض سحب العرض، `data-table-standard.md` §2 و§9ب) إعادة تصميم كبيرة لشاشة تشغيل حيّة. اتأجّلت **بقرار مقصود** 18-11-2026 (المهارة نفسها بتصنّفها 🟡 «عند أول فتح، مش في حملة») عشان ما تتغيّرش من غير مراجعة بصرية حقيقية. تتعمل في جلسة مخصصة بـ `templates/24_data-table-section.html` + اختبار Playwright.
+- ✅ **اتقفل 28-12-2026:** شاشة السجل على `EcoTable` (فلاتر رأس العمود + سحب العرض — `S47`/`S51`)، بلوكي `ECO-TABLE:css/js` في `index.html` — ⛔ ممنوع تعديلهم هنا، التحديث بـ `sync.mjs` من المهارة. ⚠️ مفيش مراجعة بصرية في متصفح حقيقي (مفيش Chromium في الجلسة) — اتجرّب بـ jsdom + Worker وهمي.
 - 🟡 **Build watch paths** (chip لـ`index.js` وchip منفصل لـ`wrangler.toml`) — إعداد في داشبورد Cloudflare مش في الريبو، ماتأكدش منه من الجلسة دي.
 - 🔴 **لصق الـ snippet الجديد على WPCode (مرة واحدة):** `wordpress-snippets/ecommoda-stylebox-link-product-api.php` اتضاف فيه `WC_Product_Variable::sync($id)` بعد كتابة الـ variations (قاعدة `stylebox-mcp-access` Step 6). **لسه ما اتلصقش على `stylebox.online`** — الأداة شغّالة عادي بالنسخة القديمة، بس مدى سعر/مخزون الأب ممكن يتأخر لحد أول حفظ. التحقق: `diag` → `wcLinkTerms.snippetCurrent === true`.
 - ✅ **اتقفل 18-11-2026:** «تسجيل `rejected` كقيمة `type` في `ecommoda-constants` §7» — اتشال من `constants` v3.0.0 (السجل بقى `log-values.json`)، والأداة بتكتب `rejected` في `extra.result` مش في `type`، فمفيش حاجة تتسجّل.
