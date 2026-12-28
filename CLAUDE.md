@@ -1460,7 +1460,7 @@ searchProduct, …}` — إعادة الربط مسموحة بس مع `relinkAll
 | `sync_product` | العملية الأساسية — ربط/مزامنة منتج واحد (POST، `wp_product_id` مطلوب، + `shopify_status`/`add_star`/`price_difference` اختياريين — راجع القسم فوق). ⚠️ (v2.6.0) ممكن يرجع HTTP 409 `{code:'brand_missing', vendor, addBrandUrl}` لو مفيش براند مطابق على ووردبريس. ⚠️ **(v2.18.0)** وبنفس الشكل `brand_category_missing` / `type_category_missing` (مع `productType` و`options`) / `all_products_category_missing` |
 | `set_shopify_type` | **(v2.19.0)** POST، `{shopify_product_id, product_type, employee}` — بيكتب حقل `productType` على منتج شوبيفاي بعد إعادة تأكيده مقابل الأقسام المسموحة تحت Footwear (409 `type_category_missing` لو القيمة بقت غير مسموحة بين التحميل والاختيار). مستخدم من نافذة حارس `type_category_missing` عشان الموظف يصلّح ويكمّل الربط بدون فتح ستايل بوكس — راجع القسم الأول |
 | `check_employee` / `register_pin` / `verify_employee` / `log_logout` / `get_employees` | Universal D1 Auth |
-| `diag` | تشخيص env/Shopify/WC/D1 |
+| `diag` | تشخيص env/Shopify/WC/D1 — من v2.21.0 جوّه `shopify` كمان `appChecks` (`[{ ok, label, detail }]`: «تطبيق شوبيفاي (Custom App)» · «شوبيفاي API version» المطلوب · الفعلي) و`apiVersion` |
 | `get_config` | نسخة الـ Worker |
 | `get_logs` / `get_logs_count` / `get_logs_export` | سجل العمليات |
 
@@ -1744,6 +1744,15 @@ git checkout 3234fb1 -- index.js index.html
 | الـ snippet PHP | بدون `sync()` | + `WC_Product_Variable::sync()` بعد كتابة variations ⚠️ محتاج لصق |
 | الواجهة | `#hex` حرفي ×16 + توكنز ناقصة · `placeholder` · إرشاد الموظف مكرر · خروج بـ`confirm` | صفر `#hex` خارج `:root` · تحذيرات `esc()` · خروج تلقائي 60 د + فوري |
 
+## مواءمة 28-12-2026 — Worker v2.21.0 (الواجهة ما اتلمستش)
+
+> اللحاق بـ `ecommoda-worker-builder` v4.6.1 (البنود من v4.0.0). **صفر تغيير في منطق الربط ولا في راوتات ووردبريس/ووكومرس.**
+
+- ثابت `SHOPIFY_API_VERSION` واحد بيستخدمه `shopifyGQL` و`diag` (كان `2026-10` مكتوب جوّه الـ URL).
+- `diag` → `shopify.appChecks`: سطري «تطبيق شوبيفاي (Custom App)» و«شوبيفاي API version» من `diagShopifyApp` (الفعلي من هيدر `X-Shopify-API-Version`) + `shopify.apiVersion`. مفاتيح **مضافة** — شكل الكائن زي ما هو.
+- ⚠️ الواجهة الحالية مابتعرضش `appChecks` لسه (بتقرا مفاتيح `shopify` بالاسم) — عرضهم تعديل `index.html` منفصل.
+- باقي بنود v4.0.0 → v4.6.1 كانت متطبّقة أصلًا (حارس السر · `OAUTH_MAX_ATTEMPTS` · ⑮ · ترتيب السجل · `parseInt` · الكاشف v3.2).
+
 ## بصمة المهارات
 
 > الصيغة والقواعد والمهارات اللي بتدخل الجدول → `ecommoda-skill-versioning`
@@ -1751,7 +1760,7 @@ git checkout 3234fb1 -- index.js index.html
 
 | المهارة | الإصدار وقت آخر تعديل |
 |---|---|
-| ecommoda-worker-builder | v4.0.0 |
+| ecommoda-worker-builder | v4.6.1 |
 | ecommoda-html-builder | v9.1.0 |
 | woocommerce-sync-helper | v2.1.0 |
 | ecommoda-constants | v6.0.0 |
@@ -1780,7 +1789,9 @@ git checkout 3234fb1 -- index.js index.html
   `writeLog` فالحارس مغطّي الاتنين تلقائيًا.
 - `WORKER_VERSION` اترفعت لـ`v2.18.1` (patch — مراقبة بس، صفر تغيير منطقي).
 
-آخر مطابقة: 18-11-2026 · `index.js` v2.20.0 · `index.html` v2.26.0 (مواءمة مع المهارات الحالية — راجع القسم الأول)
+آخر مطابقة: 28-12-2026 · `index.js` v2.21.0 (worker-builder v4.6.1 بس — راجع «مواءمة 28-12-2026») · `index.html` v2.26.0
+
+آخر مطابقة قبلها: 18-11-2026 · `index.js` v2.20.0 · `index.html` v2.26.0 (مواءمة مع المهارات الحالية — راجع القسم الأول)
 
 آخر مطابقة قبلها: 22-09-2026 · `index.js` v2.18.1 · `index.html` v2.22.0
 
@@ -1891,7 +1902,9 @@ git checkout 3234fb1 -- index.js index.html
 
 آخر تحديث: 22-09-2026 — صور المنتج (الرئيسية في صف لوحدها + الجاليري تحتها، بحجم أكبر) بقت معروضة مباشرة في نتيجة البحث من غير زرار مراجعة إلزامي ولا نافذة تأكيد وسيطة (اتشالوا بالكامل v2.24.0)، بدالهم زرارَي "تأكيد المنتج واستكمال الخطوات" (بيطوي خطوة ② تلقائيًا من v2.25.0)/"إلغاء" (بلون أحمر من v2.25.0). وحارس `type_category_missing` بقى فيه اختيار مباشر من الأقسام المسموحة بيحدّث حقل Type على شوبيفاي (أكشن `set_shopify_type`) ويكمّل الربط تلقائيًا من غير أي زرار فتح صفحة الكاتيجوريز على ستايل بوكس (Worker v2.19.0 · الواجهة v2.25.0 — راجع القسم الأول)
 
-آخر تحديث: 18-11-2026 — 23:51 — مواءمة مع المهارات الحالية (API 2026-10 · productUpdate · §13 · خروج تلقائي)
+آخر تحديث: 28-12-2026 — Worker v2.21.0 — اللحاق بـ worker-builder v4.6.1 (ثابت API واحد · سطري التطبيق والإصدار في diag)
+
+آخر تحديث قبله: 18-11-2026 — 23:51 — مواءمة مع المهارات الحالية (API 2026-10 · productUpdate · §13 · خروج تلقائي)
 
 آخر تحديث قبله: 14-09-2026 — تلات كاتيجوريز (`product_cat`) بتتضاف لكل منتج بيتربط، وكل واحدة حارس بيوقف الربط لو مش موجودة: باسم البراند · القسم من حقل `Type` على شوبيفاي (تحت Footwear) · `all-products`. وبند الكاتيجوريز اتشال من نافذة المراجعة. **الـ WPCode snippet لازم يتعاد لصقه** (Worker v2.18.0 · الواجهة v2.22.0 — راجع القسم الأول)
 
